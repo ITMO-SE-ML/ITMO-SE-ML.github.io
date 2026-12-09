@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Два агента пишут и проверяют код · Практика по LangGraph · ИТМО</title><style>
+:root{color-scheme:light;--text:#172c34;--muted:#465e64;--accent:#116358;--line:#cbd9d7;--mono:"IBM Plex Mono",ui-monospace,"DejaVu Sans Mono",Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}
+body{margin:0;color:var(--text);background:#fff;font:16px/1.58 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:focus-visible,summary:focus-visible{outline:2px solid #08786d;outline-offset:3px}
+.layout{display:grid;grid-template-columns:235px minmax(0,860px);gap:clamp(28px,5vw,82px);max-width:1280px;padding:42px clamp(18px,4vw,60px) 70px;margin:auto}
+aside{min-width:0}aside nav{position:sticky;top:24px;padding-top:6px;max-height:calc(100vh - 48px);overflow:auto}
+.toc-label,.output-label{font-size:.77rem;font-weight:650;color:var(--muted);letter-spacing:.025em}
+ul.toc{list-style:none;padding:0;margin:13px 0 22px}.toc li+li{margin-top:7px}.toc a{display:block;color:#264449;font-size:.88rem;text-decoration:none}.toc a:hover{text-decoration:underline}
+.colab{display:inline-block;padding:8px 13px;border:1px solid #176a5e;border-radius:6px;font-size:.87rem;font-weight:600;text-decoration:none}.colab:hover{background:#edf6f1}
+.mobile-nav{display:none}main{min-width:0}h1,h2,h3{line-height:1.16;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(2rem,4.2vw,3.8rem);margin:0 0 .28em;max-width:19ch}h2{font-size:clamp(1.45rem,3vw,2.1rem);margin:2em 0 .65em;padding-top:.84em;border-top:1px solid var(--line)}h3{font-size:1.3rem;margin:1.7em 0 .55em}
+p{margin:.75em 0}main ul{padding-left:1.4rem}main li{margin:.4em 0}.text-cell code{font: .89em var(--mono);padding:.08em .25em;background:#edf3f2;border-radius:3px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:.92em;line-height:1.4;margin:1.1em 0}
+th,td{text-align:left;vertical-align:top;padding:.65em .75em;border-bottom:1px solid var(--line)}th{background:#e8f1ee;color:#153f35}
+.code-cell{margin:1rem 0 1.3rem;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f7f9fa}
+pre{margin:0;tab-size:4;font: .84rem/1.56 var(--mono)}
+.source{padding:15px 18px;overflow-x:auto;background:#f7f9fa}
+.source code{font:inherit}.fold summary{cursor:pointer;padding:12px 16px;color:#23483f;font-weight:600;font-size:.9rem}.fold[open] summary{border-bottom:1px solid var(--line)}
+.output{border-top:1px solid var(--line);background:#f1f7f3;padding:11px 17px 14px}.output-label{display:block;margin-bottom:6px;color:#1d614b}
+.stream{white-space:pre-wrap;overflow-wrap:anywhere;color:#1c3e32}.graph{margin:6px 0 0;padding:12px;text-align:center;background:white;border-radius:5px}
+.graph svg,.graph img{display:block;margin:auto;max-width:100%;height:auto}.skip{position:absolute;left:8px;top:-100px;background:white;padding:5px}.skip:focus{top:3px;z-index:3}
+@media(max-width:850px){.layout{display:block;padding:18px 17px 44px}aside{display:none}.mobile-nav{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 23px}.mobile-nav details{min-width:0;flex:1}.mobile-nav summary{cursor:pointer;padding:7px 0;font-weight:600;color:var(--accent)}.mobile-nav .colab{white-space:nowrap}h1{font-size:2.35rem}.source{padding:12px;font-size:.78rem}th,td{padding:.49em .4em}}
+@media print{.layout{display:block;max-width:none;padding:0}aside,.mobile-nav,.skip{display:none}body{font-size:10pt}h1{font-size:24pt}h2{font-size:18pt;break-after:avoid}.code-cell{overflow:visible}.source{white-space:pre-wrap;overflow-wrap:anywhere}pre{font-size:8pt}figure,tr{break-inside:avoid}a{color:inherit}}
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.source .hll { background-color: #ffffcc }
+.source { background: #f0f0f0; }
+.source .c { color: #60A0B0; font-style: italic } /* Comment */
+.source .err { border: 1px solid #F00 } /* Error */
+.source .k { color: #007020; font-weight: bold } /* Keyword */
+.source .o { color: #666 } /* Operator */
+.source .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.source .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.source .cp { color: #007020 } /* Comment.Preproc */
+.source .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.source .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.source .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.source .gd { color: #A00000 } /* Generic.Deleted */
+.source .ge { font-style: italic } /* Generic.Emph */
+.source .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.source .gr { color: #F00 } /* Generic.Error */
+.source .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.source .gi { color: #00A000 } /* Generic.Inserted */
+.source .go { color: #888 } /* Generic.Output */
+.source .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.source .gs { font-weight: bold } /* Generic.Strong */
+.source .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.source .gt { color: #04D } /* Generic.Traceback */
+.source .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.source .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.source .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.source .kp { color: #007020 } /* Keyword.Pseudo */
+.source .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.source .kt { color: #902000 } /* Keyword.Type */
+.source .m { color: #40A070 } /* Literal.Number */
+.source .s { color: #4070A0 } /* Literal.String */
+.source .na { color: #4070A0 } /* Name.Attribute */
+.source .nb { color: #007020 } /* Name.Builtin */
+.source .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.source .no { color: #60ADD5 } /* Name.Constant */
+.source .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.source .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.source .ne { color: #007020 } /* Name.Exception */
+.source .nf { color: #06287E } /* Name.Function */
+.source .nl { color: #002070; font-weight: bold } /* Name.Label */
+.source .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.source .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.source .nv { color: #BB60D5 } /* Name.Variable */
+.source .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.source .w { color: #BBB } /* Text.Whitespace */
+.source .mb { color: #40A070 } /* Literal.Number.Bin */
+.source .mf { color: #40A070 } /* Literal.Number.Float */
+.source .mh { color: #40A070 } /* Literal.Number.Hex */
+.source .mi { color: #40A070 } /* Literal.Number.Integer */
+.source .mo { color: #40A070 } /* Literal.Number.Oct */
+.source .sa { color: #4070A0 } /* Literal.String.Affix */
+.source .sb { color: #4070A0 } /* Literal.String.Backtick */
+.source .sc { color: #4070A0 } /* Literal.String.Char */
+.source .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.source .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.source .s2 { color: #4070A0 } /* Literal.String.Double */
+.source .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.source .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.source .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.source .sx { color: #C65D09 } /* Literal.String.Other */
+.source .sr { color: #235388 } /* Literal.String.Regex */
+.source .s1 { color: #4070A0 } /* Literal.String.Single */
+.source .ss { color: #517918 } /* Literal.String.Symbol */
+.source .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.source .fm { color: #06287E } /* Name.Function.Magic */
+.source .vc { color: #BB60D5 } /* Name.Variable.Class */
+.source .vg { color: #BB60D5 } /* Name.Variable.Global */
+.source .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.source .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.source .il { color: #40A070 } /* Literal.Number.Integer.Long */</style></head>
+<body><a class="skip" href="#material">К материалу</a><div class="layout">
+<aside><nav aria-label="Разделы практикума"><span class="toc-label">Содержание</span><ul class="toc"><li><a href="#setup-heading">1. Запускаем Qwen на CPU</a></li><li><a href="#config-heading">2. Задача задаётся конфигом</a></li><li><a href="#state-heading">3. Какую информацию передают узлы</a></li><li><a href="#agents-heading">4. Программируем обе роли</a></li><li><a href="#graph-heading">5. Собираем граф LangGraph</a></li><li><a href="#solve-heading">6. Генерация с нуля</a></li><li><a href="#transfer-heading">7. Меняем задачу одним конфигом</a></li><li><a href="#design-heading">8. Самостоятельная работа</a></li></ul><a class="colab" href="https://colab.research.google.com/drive/13LssjhWG84qDdBftuE7hLDmIDoNbqnCS">Открыть в Colab ↗</a></nav></aside>
+<main id="material"><nav class="mobile-nav" aria-label="Навигация по практикуму"><details><summary>Содержание</summary><ul class="toc"><li><a href="#setup-heading">1. Запускаем Qwen на CPU</a></li><li><a href="#config-heading">2. Задача задаётся конфигом</a></li><li><a href="#state-heading">3. Какую информацию передают узлы</a></li><li><a href="#agents-heading">4. Программируем обе роли</a></li><li><a href="#graph-heading">5. Собираем граф LangGraph</a></li><li><a href="#solve-heading">6. Генерация с нуля</a></li><li><a href="#transfer-heading">7. Меняем задачу одним конфигом</a></li><li><a href="#design-heading">8. Самостоятельная работа</a></li></ul></details><a class="colab" href="https://colab.research.google.com/drive/13LssjhWG84qDdBftuE7hLDmIDoNbqnCS">Открыть в Colab ↗</a></nav>
+<section class="text-cell" id="opening"><h1>Два агента пишут и проверяют код</h1>
+<p><strong>Практика по LangGraph · ИТМО</strong></p>
+<p>За пару мы соберём граф, которому можно передать условие задачи и получить функцию на Python, тесты к ней и историю исправлений. Начнём с пузырьковой сортировки. Затем поменяем конфиг и тем же графом решим другую задачу.</p>
+<p><strong>Вопрос до запуска.</strong> На входе <code>a = [3, 2, 1]</code>. Функция вернула <code>[1, 2, 3]</code>. Как проверить, что список <code>a</code> остался прежним? Какой результат этой проверки нужен автору кода для второй попытки?</p>
+<table>
+<thead>
+<tr>
+  <th>Время</th>
+  <th>Работа на занятии</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>0–10 мин</td>
+  <td>Запустить модель, прочитать контракт и придумать граничный случай</td>
+</tr>
+<tr>
+  <td>10–30 мин</td>
+  <td>Развести роли, определить состояние и собрать рёбра графа</td>
+</tr>
+<tr>
+  <td>30–50 мин</td>
+  <td>Проследить запуск с нуля и разобрать исправление</td>
+</tr>
+<tr>
+  <td>50–70 мин</td>
+  <td>Поменять задачу, испытать правило остановки и проверить результат на новых примерах</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Старт в Colab.</strong> Загрузите этот <code>.ipynb</code> через меню «Файл → Загрузить блокнот» и выполните ячейки сверху вниз. Подойдёт обычная среда CPU. Для локального Jupyter проверен Linux x86-64 с Python 3.12. При первом запуске понадобится интернет для пакетов и весов модели (1,12 ГБ). Обе роли используют одну локальную Qwen. API-ключ не нужен. Сохранённые выводы можно разбирать до загрузки весов.</p>
+</section>
+<section class="text-cell" id="setup-heading"><h2>1. Запускаем Qwen на CPU</h2>
+<p>Модель загружается один раз. Вызов <code>ask</code> каждый раз начинает новый диалог. Историю между вызовами будет передавать наш граф.</p>
+</section>
+<section class="code-cell" id="install"><details class="fold"><summary>Установить зависимости в текущем ядре</summary><pre class="source"><code><span class="c1">#@title Установить зависимости в текущем ядре</span>
+<span class="o">%</span><span class="n">pip</span> <span class="o">-</span><span class="n">q</span> <span class="n">install</span> <span class="s2">"langgraph==1.2.25"</span> <span class="s2">"pydantic-monty==1.7.0"</span> <span class="s2">"llama-cpp-python==0.3.38"</span> <span class="o">--</span><span class="n">only</span><span class="o">-</span><span class="n">binary</span><span class="o">=</span><span class="n">llama</span><span class="o">-</span><span class="n">cpp</span><span class="o">-</span><span class="n">python</span> <span class="o">--</span><span class="n">extra</span><span class="o">-</span><span class="n">index</span><span class="o">-</span><span class="n">url</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">abetlen</span><span class="o">.</span><span class="n">github</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">llama</span><span class="o">-</span><span class="n">cpp</span><span class="o">-</span><span class="n">python</span><span class="o">/</span><span class="n">whl</span><span class="o">/</span><span class="n">cpu</span>
+</code></pre></details></section>
+<section class="code-cell" id="model"><details class="fold"><summary>Загрузить Qwen2.5-Coder-1.5B-Instruct</summary><pre class="source"><code><span class="c1">#@title Загрузить Qwen2.5-Coder-1.5B-Instruct</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_cpp</span><span class="w"> </span><span class="kn">import</span> <span class="n">Llama</span>
+
+<span class="n">repo</span> <span class="o">=</span> <span class="s2">"Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF"</span>
+<span class="n">revision</span> <span class="o">=</span> <span class="s2">"f86cb2c1fa58255f8052cc32aeede1b7482d4361"</span>
+<span class="n">filename</span> <span class="o">=</span> <span class="s2">"qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"</span>
+<span class="n">weights</span> <span class="o">=</span> <span class="n">Path</span><span class="o">.</span><span class="n">home</span><span class="p">()</span> <span class="o">/</span> <span class="s2">".cache"</span> <span class="o">/</span> <span class="s2">"itmo-langgraph"</span> <span class="o">/</span> <span class="n">filename</span>
+<span class="n">weights</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="ow">not</span> <span class="n">weights</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Скачиваем веса Qwen (1,12 ГБ)…"</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">(</span><span class="nb">dir</span><span class="o">=</span><span class="n">weights</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="k">as</span> <span class="n">tempdir</span><span class="p">:</span>
+        <span class="n">partial</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempdir</span><span class="p">)</span> <span class="o">/</span> <span class="n">filename</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="sa">f</span><span class="s2">"https://huggingface.co/</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">/resolve/</span><span class="si">{</span><span class="n">revision</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">partial</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">partial</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">stream</span><span class="p">:</span>
+            <span class="n">checksum</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">file_digest</span><span class="p">(</span><span class="n">stream</span><span class="p">,</span> <span class="s2">"sha256"</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">checksum</span> <span class="o">!=</span> <span class="s2">"cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Весовой файл загрузился не полностью. Запустите ячейку ещё раз."</span><span class="p">)</span>
+        <span class="n">partial</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">weights</span><span class="p">)</span>
+
+<span class="n">threads</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">sched_getaffinity</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">os</span><span class="p">,</span> <span class="s2">"sched_getaffinity"</span><span class="p">)</span> <span class="k">else</span> <span class="n">os</span><span class="o">.</span><span class="n">cpu_count</span><span class="p">()</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">Llama</span><span class="p">(</span><span class="n">model_path</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">weights</span><span class="p">),</span> <span class="n">chat_format</span><span class="o">=</span><span class="s2">"chatml"</span><span class="p">,</span> <span class="n">n_ctx</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span>
+              <span class="n">n_threads</span><span class="o">=</span><span class="n">threads</span><span class="p">,</span> <span class="n">n_threads_batch</span><span class="o">=</span><span class="n">threads</span><span class="p">,</span> <span class="n">n_gpu_layers</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Qwen готова к работе. CPU, потоков: </span><span class="si">{</span><span class="n">threads</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+</code></pre></details><div class="output"><span class="output-label">Вывод</span><pre class="stream">Qwen готова к работе. CPU, потоков: 6.
+</pre></div></section>
+<section class="code-cell" id="ask"><pre class="source"><code><span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span><span class="n">role</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">max_tokens</span><span class="o">=</span><span class="mi">384</span><span class="p">):</span>
+    <span class="n">reply</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">create_chat_completion</span><span class="p">(</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">role</span><span class="p">},</span>
+                  <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">request</span><span class="p">}],</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">seed</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span>
+        <span class="n">max_tokens</span><span class="o">=</span><span class="n">max_tokens</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">reply</span><span class="p">[</span><span class="s2">"choices"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">"message"</span><span class="p">][</span><span class="s2">"content"</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</code></pre></section>
+<section class="text-cell" id="config-heading"><h2>2. Задача задаётся конфигом</h2>
+<p>В <code>Task</code> задаём сигнатуру, условие и примеры, которые обязана пройти каждая версия. В этой практике функции принимают позиционные аргументы из простых типов Python и сохраняют исходные аргументы. Для задач с требованием вернуть <strong>новый список</strong> включаем <code>fresh_list</code>. Проверка ссылок поймает ошибку даже на уже упорядоченном входе.</p>
+<p>Для новой задачи достаточно двух полей, например <code>Task(&quot;count_zeros(values)&quot;, &quot;Верни число нулей в списке целых чисел. Для пустого списка верни 0.&quot;)</code>. Обязательные примеры можно добавить позднее.</p>
+<p>Поле <code>oracle</code> необязательно. Это короткий независимый способ вычислить ожидаемое значение на примерах, предложенных тестировщиком. Оба агента видят только сигнатуру и текст условия. Для сортировки преподаватель может проверить ответ через <code>sorted</code>, хотя автор решения должен реализовать пузырёк.</p>
+</section>
+<section class="code-cell" id="configs"><pre class="source"><code><span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">groupby</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Task</span><span class="p">:</span>
+    <span class="n">signature</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">contract</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">examples</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="n">forbidden</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="n">fresh_list</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">oracle</span><span class="p">:</span> <span class="n">Callable</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">signature</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"("</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prompt</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">signature</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">contract</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">TASKS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"bubble_sort"</span><span class="p">:</span> <span class="n">Task</span><span class="p">(</span>
+        <span class="n">signature</span><span class="o">=</span><span class="s2">"bubble_sort(values)"</span><span class="p">,</span>
+        <span class="n">contract</span><span class="o">=</span><span class="p">(</span><span class="s2">"Return a new list of integers in ascending order, preserving duplicates and "</span>
+                  <span class="s2">"leaving the input unchanged. Use bubble sort with adjacent swaps. "</span>
+                  <span class="s2">"Do not use sorted() or list.sort()."</span><span class="p">),</span>
+        <span class="n">examples</span><span class="o">=</span><span class="p">(</span><span class="s2">"assert bubble_sort([3, 2, 1]) == [1, 2, 3]"</span><span class="p">,),</span>
+        <span class="n">forbidden</span><span class="o">=</span><span class="p">(</span><span class="s2">"sorted"</span><span class="p">,</span> <span class="s2">"sort"</span><span class="p">),</span> <span class="n">fresh_list</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">oracle</span><span class="o">=</span><span class="nb">sorted</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="s2">"first_index"</span><span class="p">:</span> <span class="n">Task</span><span class="p">(</span>
+        <span class="n">signature</span><span class="o">=</span><span class="s2">"first_index(values, target)"</span><span class="p">,</span>
+        <span class="n">contract</span><span class="o">=</span><span class="p">(</span><span class="s2">"Scan the list of integers from left to right. Return the zero-based index of the "</span>
+                  <span class="s2">"first value equal to target, or -1 if target is missing. For example, "</span>
+                  <span class="s2">"first_index([8, 3, 8], 3) returns 1. Leave values unchanged."</span><span class="p">),</span>
+        <span class="n">examples</span><span class="o">=</span><span class="p">(</span><span class="s2">"assert first_index([8, 3, 8], 8) == 0"</span><span class="p">,),</span>
+        <span class="n">oracle</span><span class="o">=</span><span class="k">lambda</span> <span class="n">values</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="n">values</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">target</span><span class="p">)</span> <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">values</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="s2">"run_lengths"</span><span class="p">:</span> <span class="n">Task</span><span class="p">(</span>
+        <span class="n">signature</span><span class="o">=</span><span class="s2">"run_lengths(text)"</span><span class="p">,</span>
+        <span class="n">contract</span><span class="o">=</span><span class="p">(</span><span class="s2">"Encode consecutive runs in a string as a list of [character, count] lists. "</span>
+                  <span class="s2">"Keep separated runs of the same character separate. Empty input returns []."</span><span class="p">),</span>
+        <span class="n">examples</span><span class="o">=</span><span class="p">(</span><span class="s1">'assert run_lengths("aba") == [["a", 1], ["b", 1], ["a", 1]]'</span><span class="p">,),</span>
+        <span class="n">oracle</span><span class="o">=</span><span class="k">lambda</span> <span class="n">text</span><span class="p">:</span> <span class="p">[[</span><span class="n">c</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">run</span><span class="p">))]</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">groupby</span><span class="p">(</span><span class="n">text</span><span class="p">)],</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">TASKS</span><span class="p">[</span><span class="s2">"bubble_sort"</span><span class="p">]</span><span class="o">.</span><span class="n">prompt</span><span class="p">)</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">bubble_sort(values): Return a new list of integers in ascending order, preserving duplicates and leaving the input unchanged. Use bubble sort with adjacent swaps. Do not use sorted() or list.sort().
+</pre></div></section>
+<section class="text-cell" id="state-heading"><h2>3. Какую информацию передают узлы</h2>
+<table>
+<thead>
+<tr>
+  <th>Узел</th>
+  <th>Что читает</th>
+  <th>Что записывает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>tester</code> · тестировщик</td>
+  <td>Условие, при повторе — замечание к тестам</td>
+  <td>Исполняемые <code>assert</code> и число попыток написать тесты</td>
+</tr>
+<tr>
+  <td><code>coder</code> · программист</td>
+  <td>Условие, при исправлении — предыдущую функцию и причины падений</td>
+  <td>Полный текст новой версии и её номер</td>
+</tr>
+<tr>
+  <td><code>runner</code> · исполнитель</td>
+  <td>Код, зафиксированные тесты агента и обязательные примеры</td>
+  <td>Сколько проверок прошло и на чём упала версия</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Обсудите вдвоём.</strong> Если при первой ошибке отдать программисту право менять тесты, что станет означать зелёный результат? Решите, в какой момент стоит зафиксировать набор тестов.</p>
+</section>
+<section class="code-cell" id="state"><pre class="source"><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Case</span><span class="p">:</span>
+    <span class="n">line</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">args</span><span class="p">:</span> <span class="nb">tuple</span>
+    <span class="n">expected</span><span class="p">:</span> <span class="nb">object</span>
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Report</span><span class="p">:</span>
+    <span class="n">passed</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">total</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">errors</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">aliases_input</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ok</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">errors</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">task</span><span class="p">:</span> <span class="n">Task</span>
+    <span class="n">code</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">version</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">max_versions</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">tests</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Case</span><span class="p">]</span>
+    <span class="n">test_round</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">test_source</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">test_error</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">report</span><span class="p">:</span> <span class="n">Report</span>
+</code></pre></section>
+<section class="text-cell" id="harness-heading"><h3>Исполнитель и формат тестов</h3>
+<p>Тестировщик пишет обычные строки <code>assert f(...) == ...</code> с конкретными входами и ожидаемыми ответами. Исполнитель разбирает их, запускает функцию в отдельной среде Monty и показывает фактический ответ при ошибке. Ещё он сверяет аргументы до и после вызова. Входы и ожидаемые ответы остаются доступны для разбора в Python.</p>
+<p>В следующих двух служебных ячейках уже собрана эта часть. На занятии достаточно просмотреть <code>evaluate</code>, затем перейти к агентам.</p>
+</section>
+<section class="code-cell" id="test-tools"><details class="fold"><summary>Разобрать assert и проверить ожидаемые ответы</summary><pre class="source"><code><span class="c1">#@title Разобрать assert и проверить ожидаемые ответы</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">code_block</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+    <span class="n">blocks</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"```(?:python|py)?[ \t]*\n(.*?)```"</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">S</span> <span class="o">|</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">blocks</span> <span class="k">else</span> <span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parameters</span><span class="p">(</span><span class="n">task</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">arg</span><span class="o">.</span><span class="n">arg</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="sa">f</span><span class="s2">"def </span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">signature</span><span class="si">}</span><span class="s2">:</span><span class="se">\n</span><span class="s2">    pass"</span><span class="p">)</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">args</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_cases</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+    <span class="n">cases</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">statement</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">body</span><span class="p">:</span>
+        <span class="n">expr</span> <span class="o">=</span> <span class="n">statement</span><span class="o">.</span><span class="n">test</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">statement</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Assert</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Compare</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">ops</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">ops</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ast</span><span class="o">.</span><span class="n">Eq</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Each line must be: assert function(literal_arguments) == expected_literal."</span><span class="p">)</span>
+        <span class="n">call</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">left</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Call</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">call</span><span class="o">.</span><span class="n">func</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Name</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">call</span><span class="o">.</span><span class="n">func</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">task</span><span class="o">.</span><span class="n">name</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">call</span><span class="o">.</span><span class="n">keywords</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">call</span><span class="o">.</span><span class="n">args</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">parameters</span><span class="p">(</span><span class="n">task</span><span class="p">))):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Call </span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">signature</span><span class="si">}</span><span class="s2"> with positional literal arguments."</span><span class="p">)</span>
+        <span class="n">args</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">literal_eval</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">call</span><span class="o">.</span><span class="n">args</span><span class="p">)</span>
+        <span class="n">expected</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">literal_eval</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">comparators</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">cases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Case</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">unparse</span><span class="p">(</span><span class="n">statement</span><span class="p">),</span> <span class="n">args</span><span class="p">,</span> <span class="n">expected</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">cases</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">review_tests</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+    <span class="n">proposed</span> <span class="o">=</span> <span class="n">parse_cases</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">public</span> <span class="o">=</span> <span class="p">{</span><span class="nb">repr</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">args</span><span class="p">):</span> <span class="n">c</span><span class="o">.</span><span class="n">expected</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">parse_cases</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">task</span><span class="o">.</span><span class="n">examples</span><span class="p">))}</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="p">[</span><span class="nb">repr</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">args</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">proposed</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">keys</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">keys</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">keys</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Write at least three distinct tests. Use each input once."</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">proposed</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">task</span><span class="o">.</span><span class="n">oracle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">expected</span> <span class="o">=</span> <span class="n">task</span><span class="o">.</span><span class="n">oracle</span><span class="p">(</span><span class="o">*</span><span class="n">case</span><span class="o">.</span><span class="n">args</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="nb">repr</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">args</span><span class="p">)</span> <span class="ow">in</span> <span class="n">public</span><span class="p">:</span>
+            <span class="n">expected</span> <span class="o">=</span> <span class="n">public</span><span class="p">[</span><span class="nb">repr</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">args</span><span class="p">)]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">expected</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">type</span><span class="p">(</span><span class="n">expected</span><span class="p">)</span> <span class="ow">or</span> <span class="n">case</span><span class="o">.</span><span class="n">expected</span> <span class="o">!=</span> <span class="n">expected</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">case</span><span class="o">.</span><span class="n">line</span><span class="si">}</span><span class="s2"> has a wrong expectation. Expected </span><span class="si">{</span><span class="n">expected</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">proposed</span>
+</code></pre></details></section>
+<section class="code-cell" id="runner-tools"><details class="fold"><summary>Запустить версию в Monty и сформировать обратную связь</summary><pre class="source"><code><span class="c1">#@title Запустить версию в Monty и сформировать обратную связь</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_monty</span><span class="w"> </span><span class="kn">import</span> <span class="n">Monty</span><span class="p">,</span> <span class="n">MontyError</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">check_function</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">code</span><span class="p">):</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="o">.</span><span class="n">body</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ast</span><span class="o">.</span><span class="n">FunctionDef</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Return just one function definition, without imports or top-level calls."</span><span class="p">)</span>
+    <span class="n">fn</span> <span class="o">=</span> <span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">fn</span><span class="o">.</span><span class="n">name</span> <span class="o">!=</span> <span class="n">task</span><span class="o">.</span><span class="n">name</span> <span class="ow">or</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">arg</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">fn</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">args</span><span class="p">]</span> <span class="o">!=</span> <span class="n">parameters</span><span class="p">(</span><span class="n">task</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Use this exact signature: </span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">signature</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">fn</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">Import</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">ImportFrom</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Use a function without imports."</span><span class="p">)</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">id</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Name</span><span class="p">)</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="s2">"attr"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">task</span><span class="o">.</span><span class="n">forbidden</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The contract forbids </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">cases</span><span class="p">):</span>
+    <span class="n">errors</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">aliases_input</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">check_function</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">SyntaxError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Report</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">cases</span><span class="p">),</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"Function definition: </span><span class="si">{</span><span class="n">err</span><span class="si">}</span><span class="s2">"</span><span class="p">])</span>
+
+    <span class="n">invocation</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">observed = </span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">(*arguments)</span><span class="se">\n</span><span class="s2">"</span>
+                  <span class="s2">"(observed, arguments, bool(arguments) and observed is arguments[0])"</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">Monty</span><span class="p">()</span> <span class="k">as</span> <span class="n">runtime</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">cases</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="c1"># На каждом входе функция получает свежую изолированную сессию.</span>
+                <span class="k">with</span> <span class="n">runtime</span><span class="o">.</span><span class="n">checkout</span><span class="p">(</span><span class="n">limits</span><span class="o">=</span><span class="p">{</span><span class="s2">"max_feed_duration_secs"</span><span class="p">:</span> <span class="mf">0.4</span><span class="p">,</span> <span class="s2">"max_memory"</span><span class="p">:</span> <span class="mi">4_000_000</span><span class="p">})</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+                    <span class="n">actual</span><span class="p">,</span> <span class="n">after</span><span class="p">,</span> <span class="n">same_object</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">feed_run</span><span class="p">(</span>
+                        <span class="n">code</span> <span class="o">+</span> <span class="n">invocation</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"arguments"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">args</span><span class="p">)}</span>
+                    <span class="p">)</span>
+                <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">type</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">expected</span><span class="p">)</span> <span class="ow">or</span> <span class="n">actual</span> <span class="o">!=</span> <span class="n">case</span><span class="o">.</span><span class="n">expected</span><span class="p">:</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"returned </span><span class="si">{</span><span class="n">actual</span><span class="si">!r}</span><span class="s2">, expected </span><span class="si">{</span><span class="n">case</span><span class="o">.</span><span class="n">expected</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">after</span> <span class="o">!=</span> <span class="nb">list</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">args</span><span class="p">):</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"input changed from </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">args</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> to </span><span class="si">{</span><span class="n">after</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">task</span><span class="o">.</span><span class="n">fresh_list</span> <span class="ow">and</span> <span class="n">same_object</span><span class="p">:</span>
+                    <span class="n">aliases_input</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"returned the input object. Return a new list."</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+                    <span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">case</span><span class="o">.</span><span class="n">line</span><span class="si">}</span><span class="se">\n</span><span class="s2">    "</span> <span class="o">+</span> <span class="s2">" / "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">problems</span><span class="p">))</span>
+            <span class="k">except</span> <span class="n">MontyError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+                <span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">case</span><span class="o">.</span><span class="n">line</span><span class="si">}</span><span class="se">\n</span><span class="s2">    </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">err</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">err</span><span class="p">)[:</span><span class="mi">300</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Report</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cases</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">errors</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">cases</span><span class="p">),</span> <span class="n">errors</span><span class="p">,</span> <span class="n">aliases_input</span><span class="p">)</span>
+</code></pre></details></section>
+<section class="text-cell" id="agents-heading"><h2>4. Программируем обе роли</h2>
+<p>Тестировщик получает условие <strong>до</strong> появления реализации. Если в его <code>assert</code> неверное ожидаемое значение или не разобрался формат, замечание возвращается тестировщику. Когда набор принят, он сохраняется в <code>State</code>.</p>
+<p>В одном из пробных прогонов Qwen предложила <code>assert first_index([5, 4, 3, 2, 1], 1) == 0</code>. Позиция единицы равна 4. Обсудите, что произошло бы с правильной реализацией, если бы исполнитель принял этот тест.</p>
+<p>Для автора реализации есть два разных запроса. При первом вызове ему достаточно условия. При следующем обращении ему нужны также конкретная версия и отчёт исполнителя. Если функция вернула тот же объект списка, исполнитель выставляет <code>aliases_input</code>. Это позволяет напомнить модели о контракте даже на пустом входе.</p>
+</section>
+<section class="code-cell" id="tester"><pre class="source"><code><span class="n">TESTER_ROLE</span> <span class="o">=</span> <span class="s2">"You are a Python test author. Output only executable assert lines."</span>
+<span class="n">TEST_INSTRUCTIONS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"Write exactly four independent Python assert statements for this contract. Each line must "</span>
+    <span class="s2">"have the form assert FUNCTION(literal_arguments) == expected_literal. Use only literal "</span>
+    <span class="s2">"inputs and literal expected values. Test different behaviors. No imports, variables, "</span>
+    <span class="s2">"explanations or markdown."</span>
+<span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tester</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"task"</span><span class="p">]</span>
+    <span class="n">request</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">TEST_INSTRUCTIONS</span><span class="si">}</span><span class="se">\n</span><span class="s2">Contract: </span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">if</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"test_error"</span><span class="p">):</span>
+        <span class="n">request</span> <span class="o">+=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Rejected suite:</span><span class="se">\n</span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'test_source'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">Reason: </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'test_error'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+                    <span class="s2">"Use new, short inputs (at most 4 elements) and compute the expected values carefully. "</span>
+                    <span class="s2">"Return four corrected assert lines."</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">code_block</span><span class="p">(</span><span class="n">ask</span><span class="p">(</span><span class="n">TESTER_ROLE</span><span class="p">,</span> <span class="n">request</span><span class="p">))</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">tests</span><span class="p">,</span> <span class="n">error</span> <span class="o">=</span> <span class="n">review_tests</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">text</span><span class="p">),</span> <span class="s2">""</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">SyntaxError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">IndexError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+        <span class="n">tests</span><span class="p">,</span> <span class="n">error</span> <span class="o">=</span> <span class="p">[],</span> <span class="nb">str</span><span class="p">(</span><span class="n">err</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"tests"</span><span class="p">:</span> <span class="n">tests</span><span class="p">,</span> <span class="s2">"test_source"</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span> <span class="s2">"test_error"</span><span class="p">:</span> <span class="n">error</span><span class="p">,</span> <span class="s2">"test_round"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"test_round"</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span>
+</code></pre></section>
+<section class="code-cell" id="coder"><pre class="source"><code><span class="n">CODER_ROLE</span> <span class="o">=</span> <span class="s2">"You are a Python programmer. Output only one Python function, no imports, tests or prose."</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">coder</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"task"</span><span class="p">]</span>
+    <span class="n">request</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Implement this contract:</span><span class="se">\n</span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"version"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">report</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"report"</span><span class="p">]</span>
+        <span class="n">feedback</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">errors</span><span class="p">[:</span><span class="mi">3</span><span class="p">])</span>
+        <span class="n">request</span> <span class="o">+=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Previous implementation:</span><span class="se">\n</span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'code'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+                    <span class="sa">f</span><span class="s2">"Test failure(s):</span><span class="se">\n</span><span class="si">{</span><span class="n">feedback</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">aliases_input</span><span class="p">:</span>
+            <span class="n">param</span> <span class="o">=</span> <span class="n">parameters</span><span class="p">(</span><span class="n">task</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">request</span> <span class="o">+=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"The first statement in the function body must be: </span><span class="si">{</span><span class="n">param</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">param</span><span class="si">}</span><span class="s2">.copy()</span><span class="se">\n</span><span class="s2">"</span>
+                        <span class="s2">"Make this copy before every loop and early return, including for empty input. "</span><span class="p">)</span>
+        <span class="n">request</span> <span class="o">+=</span> <span class="s2">"Fix the cause of the failures. Return the complete corrected function."</span>
+    <span class="n">code</span> <span class="o">=</span> <span class="n">code_block</span><span class="p">(</span><span class="n">ask</span><span class="p">(</span><span class="n">CODER_ROLE</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">max_tokens</span><span class="o">=</span><span class="mi">512</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"code"</span><span class="p">:</span> <span class="n">code</span><span class="p">,</span> <span class="s2">"version"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"version"</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">runner</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"task"</span><span class="p">]</span>
+    <span class="n">examples</span> <span class="o">=</span> <span class="n">parse_cases</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">task</span><span class="o">.</span><span class="n">examples</span><span class="p">))</span>
+    <span class="n">public_inputs</span> <span class="o">=</span> <span class="p">{</span><span class="nb">repr</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">args</span><span class="p">)</span> <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">examples</span><span class="p">}</span>
+    <span class="n">cases</span> <span class="o">=</span> <span class="n">examples</span> <span class="o">+</span> <span class="p">[</span><span class="n">case</span> <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">]</span> <span class="k">if</span> <span class="nb">repr</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">args</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">public_inputs</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"report"</span><span class="p">:</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">"code"</span><span class="p">],</span> <span class="n">cases</span><span class="p">)}</span>
+</code></pre></section>
+<section class="text-cell" id="graph-heading"><h2>5. Собираем граф LangGraph</h2>
+<p>Сперва решите в парах, куда перейти после <code>runner</code> в трёх случаях. Бюджет — три проверенных версии.</p>
+<table>
+<thead>
+<tr>
+  <th>Состояние</th>
+  <th>Следующий узел?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Версия 1, все проверки прошли</td>
+  <td>?</td>
+</tr>
+<tr>
+  <td>Версия 1, есть контрпример</td>
+  <td>?</td>
+</tr>
+<tr>
+  <td>Версия 3, остался контрпример</td>
+  <td>?</td>
+</tr>
+</tbody>
+</table>
+<p>Реализуем выбор через <code>add_conditional_edges</code>. Поле <code>version</code> считает версии кода. У тестировщика свой бюджет. При обычном запуске первая версия появляется в <code>coder</code>. Можно также передать готовый черновик как версию 1 и сразу отправить его на проверку.</p>
+</section>
+<section class="code-cell" id="graph"><pre class="source"><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+
+<span class="n">MAX_TEST_ROUNDS</span> <span class="o">=</span> <span class="mi">2</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">after_tests</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"test_error"</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="s2">"retry_tests"</span> <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"test_round"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">MAX_TEST_ROUNDS</span> <span class="k">else</span> <span class="s2">"stop"</span>
+    <span class="k">return</span> <span class="s2">"check_draft"</span> <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"code"</span><span class="p">]</span> <span class="k">else</span> <span class="s2">"write_code"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">after_run</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"report"</span><span class="p">]</span><span class="o">.</span><span class="n">ok</span> <span class="ow">or</span> <span class="n">state</span><span class="p">[</span><span class="s2">"version"</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"max_versions"</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="s2">"finish"</span>
+    <span class="k">return</span> <span class="s2">"repair"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">(</span><span class="n">route</span><span class="o">=</span><span class="n">after_run</span><span class="p">):</span>
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"tester"</span><span class="p">,</span> <span class="n">tester</span><span class="p">)</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"coder"</span><span class="p">,</span> <span class="n">coder</span><span class="p">)</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"runner"</span><span class="p">,</span> <span class="n">runner</span><span class="p">)</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"tester"</span><span class="p">)</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"tester"</span><span class="p">,</span> <span class="n">after_tests</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">"retry_tests"</span><span class="p">:</span> <span class="s2">"tester"</span><span class="p">,</span> <span class="s2">"stop"</span><span class="p">:</span> <span class="n">END</span><span class="p">,</span> <span class="s2">"check_draft"</span><span class="p">:</span> <span class="s2">"runner"</span><span class="p">,</span> <span class="s2">"write_code"</span><span class="p">:</span> <span class="s2">"coder"</span><span class="p">,</span>
+    <span class="p">})</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"coder"</span><span class="p">,</span> <span class="s2">"runner"</span><span class="p">)</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"runner"</span><span class="p">,</span> <span class="n">route</span><span class="p">,</span> <span class="p">{</span><span class="s2">"finish"</span><span class="p">:</span> <span class="n">END</span><span class="p">,</span> <span class="s2">"repair"</span><span class="p">:</span> <span class="s2">"coder"</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">graph</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">()</span>
+</code></pre></section>
+<section class="code-cell" id="diagram"><details class="fold"><summary>Схема рёбер собранного графа</summary><pre class="source"><code><span class="c1">#@title Схема рёбер собранного графа</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">SVG</span><span class="p">,</span> <span class="n">display</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">show_graph</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
+    <span class="n">view</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">get_graph</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">shutil</span><span class="o">.</span><span class="n">which</span><span class="p">(</span><span class="s2">"dot"</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">view</span><span class="o">.</span><span class="n">draw_mermaid</span><span class="p">())</span>
+        <span class="k">return</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="n">START</span><span class="p">:</span> <span class="s2">"Старт"</span><span class="p">,</span> <span class="s2">"tester"</span><span class="p">:</span> <span class="s2">"Тестировщик"</span><span class="p">,</span> <span class="s2">"coder"</span><span class="p">:</span> <span class="s2">"Программист"</span><span class="p">,</span>
+             <span class="s2">"runner"</span><span class="p">:</span> <span class="s2">"Исполнитель"</span><span class="p">,</span> <span class="n">END</span><span class="p">:</span> <span class="s2">"Завершение"</span><span class="p">}</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"retry_tests"</span><span class="p">:</span> <span class="s2">"замечание к тестам"</span><span class="p">,</span> <span class="s2">"stop"</span><span class="p">:</span> <span class="s2">"лимит тестировщика"</span><span class="p">,</span>
+              <span class="s2">"write_code"</span><span class="p">:</span> <span class="s2">"с нуля"</span><span class="p">,</span> <span class="s2">"check_draft"</span><span class="p">:</span> <span class="s2">"есть черновик"</span><span class="p">,</span>
+              <span class="s2">"finish"</span><span class="p">:</span> <span class="s2">"успех или лимит"</span><span class="p">,</span> <span class="s2">"repair"</span><span class="p">:</span> <span class="s2">"ошибка, есть попытка"</span><span class="p">}</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'digraph { rankdir=TB; bgcolor="white"; nodesep=0.56; ranksep=0.50;'</span><span class="p">,</span>
+            <span class="s1">'node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, margin="0.18,0.10"];'</span><span class="p">,</span>
+            <span class="s1">'edge [fontname="DejaVu Sans", fontsize=10, color="#516477", fontcolor="#324252"];'</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">view</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">color</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"tester"</span><span class="p">:</span> <span class="s2">"#DDEEFF"</span><span class="p">,</span> <span class="s2">"coder"</span><span class="p">:</span> <span class="s2">"#DDEEFF"</span><span class="p">,</span> <span class="s2">"runner"</span><span class="p">:</span> <span class="s2">"#FFF1D8"</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="s2">"#EAEEF2"</span><span class="p">)</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">node</span><span class="si">}</span><span class="s1"> [label=</span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="n">node</span><span class="p">],</span><span class="w"> </span><span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="si">}</span><span class="s1">, fillcolor="</span><span class="si">{</span><span class="n">color</span><span class="si">}</span><span class="s1">"];'</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">view</span><span class="o">.</span><span class="n">edges</span><span class="p">:</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">labels</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">edge</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">edge</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">edge</span><span class="o">.</span><span class="n">target</span><span class="si">}</span><span class="s2"> [label=</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">];"</span><span class="p">)</span>
+    <span class="n">svg</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">check_output</span><span class="p">([</span><span class="s2">"dot"</span><span class="p">,</span> <span class="s2">"-Tsvg"</span><span class="p">],</span> <span class="nb">input</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rows</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"}"</span><span class="p">])</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">SVG</span><span class="p">(</span><span class="n">svg</span><span class="o">.</span><span class="n">decode</span><span class="p">()))</span>
+
+<span class="n">show_graph</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+</code></pre></details><div class="output"><span class="output-label">Вывод</span><figure class="graph" role="img" aria-label="Рёбра LangGraph между тестировщиком, программистом и исполнителем"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="432pt" height="366pt" viewBox="0.00 0.00 431.50 366.00">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 362)">
+<polygon fill="white" stroke="transparent" points="-4,4 -4,-362 427.5,-362 427.5,4 -4,4"/>
+<!-- __start__ -->
+<g id="node1" class="node">
+<title>__start__</title>
+<path fill="#eaeef2" stroke="black" d="M225,-358C225,-358 182,-358 182,-358 176,-358 170,-352 170,-346 170,-346 170,-334 170,-334 170,-328 176,-322 182,-322 182,-322 225,-322 225,-322 231,-322 237,-328 237,-334 237,-334 237,-346 237,-346 237,-352 231,-358 225,-358"/>
+<text text-anchor="middle" x="203.5" y="-336.6" font-family="DejaVu Sans" font-size="13.00">Старт</text>
+</g>
+<!-- tester -->
+<g id="node2" class="node">
+<title>tester</title>
+<path fill="#ddeeff" stroke="black" d="M250.5,-285C250.5,-285 156.5,-285 156.5,-285 150.5,-285 144.5,-279 144.5,-273 144.5,-273 144.5,-261 144.5,-261 144.5,-255 150.5,-249 156.5,-249 156.5,-249 250.5,-249 250.5,-249 256.5,-249 262.5,-255 262.5,-261 262.5,-261 262.5,-273 262.5,-273 262.5,-279 256.5,-285 250.5,-285"/>
+<text text-anchor="middle" x="203.5" y="-263.6" font-family="DejaVu Sans" font-size="13.00">Тестировщик</text>
+</g>
+<!-- __start__&#45;&gt;tester -->
+<g id="edge1" class="edge">
+<title>__start__-&gt;tester</title>
+<path fill="none" stroke="#516477" d="M203.5,-321.81C203.5,-313.79 203.5,-304.05 203.5,-295.07"/>
+<polygon fill="#516477" stroke="#516477" points="207,-295.03 203.5,-285.03 200,-295.03 207,-295.03"/>
+</g>
+<!-- tester&#45;&gt;tester -->
+<g id="edge8" class="edge">
+<title>tester-&gt;tester</title>
+<path fill="none" stroke="#516477" d="M262.94,-273.74C284.69,-273.92 302.5,-271.68 302.5,-267 302.5,-263.09 290.05,-260.88 273.26,-260.37"/>
+<polygon fill="#516477" stroke="#516477" points="272.98,-256.86 262.94,-260.26 272.9,-263.86 272.98,-256.86"/>
+<text text-anchor="middle" x="355.5" y="-264.5" font-family="DejaVu Sans" font-size="10.00" fill="#324252">замечание к тестам</text>
+</g>
+<!-- coder -->
+<g id="node3" class="node">
+<title>coder</title>
+<path fill="#ddeeff" stroke="black" d="M107,-202C107,-202 12,-202 12,-202 6,-202 0,-196 0,-190 0,-190 0,-178 0,-178 0,-172 6,-166 12,-166 12,-166 107,-166 107,-166 113,-166 119,-172 119,-178 119,-178 119,-190 119,-190 119,-196 113,-202 107,-202"/>
+<text text-anchor="middle" x="59.5" y="-180.6" font-family="DejaVu Sans" font-size="13.00">Программист</text>
+</g>
+<!-- tester&#45;&gt;coder -->
+<g id="edge6" class="edge">
+<title>tester-&gt;coder</title>
+<path fill="none" stroke="#516477" d="M171.31,-248.94C160.81,-243.3 149.12,-236.95 138.5,-231 124.89,-223.37 110.08,-214.82 97,-207.18"/>
+<polygon fill="#516477" stroke="#516477" points="98.66,-204.09 88.26,-202.06 95.12,-210.13 98.66,-204.09"/>
+<text text-anchor="middle" x="155.5" y="-223" font-family="DejaVu Sans" font-size="10.00" fill="#324252">с нуля</text>
+</g>
+<!-- runner -->
+<g id="node4" class="node">
+<title>runner</title>
+<path fill="#fff1d8" stroke="black" d="M178,-119C178,-119 85,-119 85,-119 79,-119 73,-113 73,-107 73,-107 73,-95 73,-95 73,-89 79,-83 85,-83 85,-83 178,-83 178,-83 184,-83 190,-89 190,-95 190,-95 190,-107 190,-107 190,-113 184,-119 178,-119"/>
+<text text-anchor="middle" x="131.5" y="-97.6" font-family="DejaVu Sans" font-size="13.00">Исполнитель</text>
+</g>
+<!-- tester&#45;&gt;runner -->
+<g id="edge7" class="edge">
+<title>tester-&gt;runner</title>
+<path fill="none" stroke="#516477" d="M203.98,-248.71C203.91,-222.52 200.59,-172.15 178.5,-137 175.93,-132.91 172.69,-129.13 169.13,-125.69"/>
+<polygon fill="#516477" stroke="#516477" points="171.33,-122.96 161.46,-119.11 166.77,-128.28 171.33,-122.96"/>
+<text text-anchor="middle" x="237.5" y="-181.5" font-family="DejaVu Sans" font-size="10.00" fill="#324252">есть черновик</text>
+</g>
+<!-- __end__ -->
+<g id="node5" class="node">
+<title>__end__</title>
+<path fill="#eaeef2" stroke="black" d="M279.5,-36C279.5,-36 191.5,-36 191.5,-36 185.5,-36 179.5,-30 179.5,-24 179.5,-24 179.5,-12 179.5,-12 179.5,-6 185.5,0 191.5,0 191.5,0 279.5,0 279.5,0 285.5,0 291.5,-6 291.5,-12 291.5,-12 291.5,-24 291.5,-24 291.5,-30 285.5,-36 279.5,-36"/>
+<text text-anchor="middle" x="235.5" y="-14.6" font-family="DejaVu Sans" font-size="13.00">Завершение</text>
+</g>
+<!-- tester&#45;&gt;__end__ -->
+<g id="edge5" class="edge">
+<title>tester-&gt;__end__</title>
+<path fill="none" stroke="#516477" d="M237.45,-248.93C255.12,-238.08 275.15,-222.26 285.5,-202 315.44,-143.39 322.17,-111.69 290.5,-54 288.17,-49.76 285.09,-45.96 281.56,-42.57"/>
+<polygon fill="#516477" stroke="#516477" points="283.76,-39.84 273.82,-36.18 279.31,-45.24 283.76,-39.84"/>
+<text text-anchor="middle" x="366.5" y="-140" font-family="DejaVu Sans" font-size="10.00" fill="#324252">лимит тестировщика</text>
+</g>
+<!-- coder&#45;&gt;runner -->
+<g id="edge2" class="edge">
+<title>coder-&gt;runner</title>
+<path fill="none" stroke="#516477" d="M29.8,-165.95C19,-157.55 11.07,-147.08 18.5,-137 29.15,-122.56 45.68,-113.9 62.85,-108.75"/>
+<polygon fill="#516477" stroke="#516477" points="64.2,-112.02 72.99,-106.11 62.44,-105.25 64.2,-112.02"/>
+</g>
+<!-- runner&#45;&gt;coder -->
+<g id="edge4" class="edge">
+<title>runner-&gt;coder</title>
+<path fill="none" stroke="#516477" d="M73.59,-119.11C66.03,-123.73 59.27,-129.59 54.5,-137 50.96,-142.5 50.18,-149.15 50.75,-155.66"/>
+<polygon fill="#516477" stroke="#516477" points="47.33,-156.4 52.58,-165.6 54.22,-155.13 47.33,-156.4"/>
+<text text-anchor="middle" x="113.5" y="-140" font-family="DejaVu Sans" font-size="10.00" fill="#324252">ошибка, есть попытка</text>
+</g>
+<!-- runner&#45;&gt;__end__ -->
+<g id="edge3" class="edge">
+<title>runner-&gt;__end__</title>
+<path fill="none" stroke="#516477" d="M153.56,-82.82C168.59,-71.12 188.68,-55.47 205.2,-42.6"/>
+<polygon fill="#516477" stroke="#516477" points="207.74,-45.06 213.48,-36.15 203.44,-39.54 207.74,-45.06"/>
+<text text-anchor="middle" x="235" y="-57" font-family="DejaVu Sans" font-size="10.00" fill="#324252">успех или лимит</text>
+</g>
+</g>
+</svg></figure></div></section>
+<section class="text-cell" id="trace-heading"><h3>Наблюдаем один запуск</h3>
+<p><code>app.stream(..., stream_mode=&quot;updates&quot;)</code> отдаёт изменения после каждого узла. Это позволяет увидеть переход сразу и сохранить каждую проверенную версию для сравнения. Код ниже печатает тесты, номер версии и первый контрпример. В <code>history</code> остаются все ошибки.</p>
+</section>
+<section class="code-cell" id="trace"><pre class="source"><code><span class="k">def</span><span class="w"> </span><span class="nf">run_task</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">starter</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">max_versions</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">graph</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">graph</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">graph</span> <span class="o">=</span> <span class="n">app</span>
+    <span class="k">if</span> <span class="n">max_versions</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Нужна хотя бы одна версия."</span><span class="p">)</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"task"</span><span class="p">:</span> <span class="n">task</span><span class="p">,</span> <span class="s2">"code"</span><span class="p">:</span> <span class="n">starter</span><span class="p">,</span> <span class="s2">"version"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">starter</span><span class="p">)),</span>
+             <span class="s2">"max_versions"</span><span class="p">:</span> <span class="n">max_versions</span><span class="p">,</span> <span class="s2">"test_round"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+    <span class="n">history</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">limit</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">max_versions</span> <span class="o">+</span> <span class="n">MAX_TEST_ROUNDS</span> <span class="o">+</span> <span class="mi">4</span>
+    <span class="k">for</span> <span class="n">changes</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">state</span><span class="p">),</span> <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"recursion_limit"</span><span class="p">:</span> <span class="n">limit</span><span class="p">},</span> <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">changes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">state</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">update</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">node</span> <span class="o">==</span> <span class="s2">"tester"</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"test_error"</span><span class="p">]:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tester · набор </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'test_round'</span><span class="p">]</span><span class="si">}</span><span class="s2"> отклонён: </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'test_error'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tester · набор </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'test_round'</span><span class="p">]</span><span class="si">}</span><span class="s2"> принят"</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">]:</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="s2">"  "</span> <span class="o">+</span> <span class="n">case</span><span class="o">.</span><span class="n">line</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">node</span> <span class="o">==</span> <span class="s2">"coder"</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"coder  · сгенерирована версия </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'version'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">node</span> <span class="o">==</span> <span class="s2">"runner"</span><span class="p">:</span>
+                <span class="n">report</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"report"</span><span class="p">]</span>
+                <span class="n">history</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">state</span><span class="p">[</span><span class="s2">"code"</span><span class="p">],</span> <span class="n">report</span><span class="p">))</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"runner · версия </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'version'</span><span class="p">]</span><span class="si">}</span><span class="s2"> · прошло </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">passed</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="s2">"  "</span> <span class="o">+</span> <span class="n">report</span><span class="o">.</span><span class="n">errors</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">history</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Итог: тестировщик исчерпал бюджет. Код не был проверен."</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">history</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">ok</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Итог: все проверки цикла прошли."</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Итог: осталась ошибка. Проверено версий: </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'version'</span><span class="p">]</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">max_versions</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">state</span><span class="p">,</span> <span class="n">history</span>
+</code></pre></section>
+<section class="text-cell" id="solve-heading"><h2>6. Генерация с нуля</h2>
+<p>Первым запускаем <code>bubble_sort</code>. Перед запуском предскажите, какое из требований чаще всего выпадет из реализации. После запуска посмотрите на <code>assert</code> тестировщика. Какие из них проверяют дубликаты? Какую часть контракта проверяет сам исполнитель?</p>
+</section>
+<section class="code-cell" id="solve"><pre class="source"><code><span class="n">bubble</span><span class="p">,</span> <span class="n">bubble_history</span> <span class="o">=</span> <span class="n">run_task</span><span class="p">(</span><span class="n">TASKS</span><span class="p">[</span><span class="s2">"bubble_sort"</span><span class="p">])</span>
+<span class="k">if</span> <span class="n">bubble_history</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Последняя реализация:</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">bubble</span><span class="p">[</span><span class="s2">"code"</span><span class="p">])</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">tester · набор 1 принят
+  assert bubble_sort([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]) == [1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]
+  assert bubble_sort([1, 2, 3, 4, 5]) == [1, 2, 3, 4, 5]
+  assert bubble_sort([5, 5, 5, 5, 5]) == [5, 5, 5, 5, 5]
+  assert bubble_sort([]) == []
+coder  · сгенерирована версия 1
+runner · версия 1 · прошло 0/5
+  assert bubble_sort([3, 2, 1]) == [1, 2, 3]
+    input changed from [[3, 2, 1]] to [[1, 2, 3]] / returned the input object. Return a new list.
+coder  · сгенерирована версия 2
+runner · версия 2 · прошло 5/5
+Итог: все проверки цикла прошли.
+
+Последняя реализация:
+def bubble_sort(values):
+    values = values.copy()  # Copy the input list to avoid modifying the original
+    if not values:  # Early return for empty input
+        return values
+    n = len(values)
+    for i in range(n):
+        for j in range(0, n-i-1):
+            if values[j] &gt; values[j+1]:
+                values[j], values[j+1] = values[j+1], values[j]
+    return values
+</pre></div></section>
+<section class="text-cell" id="repair-heading"><h3>Воспроизводим конкретное падение</h3>
+<p>Теперь дадим графу короткий черновик с <strong>одним проходом пузырька</strong>. Это намеренно подготовленный вход для эксперимента. Какой список вернётся для <code>[3, 2, 1]</code>? Вычислите его вручную до запуска ячейки. Обязательный пример в конфиге гарантирует, что именно этот дефект проявится.</p>
+<p>Тестировщик снова работает по условию. Исполнитель проверяет переданный черновик как версию 1. Следующую полную версию пишет Qwen по полученному отчёту.</p>
+</section>
+<section class="code-cell" id="seeded"><pre class="source"><code><span class="n">ONE_PASS</span> <span class="o">=</span> <span class="s2">"""def bubble_sort(values):</span>
+<span class="s2">    result = values.copy()</span>
+<span class="s2">    for i in range(len(result) - 1):</span>
+<span class="s2">        if result[i] &gt; result[i + 1]:</span>
+<span class="s2">            result[i], result[i + 1] = result[i + 1], result[i]</span>
+<span class="s2">    return result"""</span>
+
+<span class="n">fixed</span><span class="p">,</span> <span class="n">fix_history</span> <span class="o">=</span> <span class="n">run_task</span><span class="p">(</span><span class="n">TASKS</span><span class="p">[</span><span class="s2">"bubble_sort"</span><span class="p">],</span> <span class="n">starter</span><span class="o">=</span><span class="n">ONE_PASS</span><span class="p">,</span> <span class="n">max_versions</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">tester · набор 1 принят
+  assert bubble_sort([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]) == [1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]
+  assert bubble_sort([1, 2, 3, 4, 5]) == [1, 2, 3, 4, 5]
+  assert bubble_sort([5, 5, 5, 5, 5]) == [5, 5, 5, 5, 5]
+  assert bubble_sort([]) == []
+runner · версия 1 · прошло 3/5
+  assert bubble_sort([3, 2, 1]) == [1, 2, 3]
+    returned [2, 1, 3], expected [1, 2, 3]
+coder  · сгенерирована версия 2
+runner · версия 2 · прошло 5/5
+Итог: все проверки цикла прошли.
+</pre></div></section>
+<section class="code-cell" id="diff"><pre class="source"><code><span class="kn">from</span><span class="w"> </span><span class="nn">difflib</span><span class="w"> </span><span class="kn">import</span> <span class="n">unified_diff</span>
+
+<span class="k">for</span> <span class="n">version</span><span class="p">,</span> <span class="p">((</span><span class="n">before</span><span class="p">,</span> <span class="n">old_report</span><span class="p">),</span> <span class="p">(</span><span class="n">after</span><span class="p">,</span> <span class="n">new_report</span><span class="p">))</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">fix_history</span><span class="p">,</span> <span class="n">fix_history</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Версия </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">version</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2"> · </span><span class="si">{</span><span class="n">old_report</span><span class="o">.</span><span class="n">passed</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">old_report</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s2"> → "</span>
+          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">new_report</span><span class="o">.</span><span class="n">passed</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">new_report</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unified_diff</span><span class="p">(</span><span class="n">before</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="n">after</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span>
+                                 <span class="n">fromfile</span><span class="o">=</span><span class="sa">f</span><span class="s2">"v</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">tofile</span><span class="o">=</span><span class="sa">f</span><span class="s2">"v</span><span class="si">{</span><span class="n">version</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">lineterm</span><span class="o">=</span><span class="s2">""</span><span class="p">)))</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">Версия 1 → 2 · 3/5 → 5/5
+--- v1
++++ v2
+@@ -1,6 +1,7 @@
+ def bubble_sort(values):
+     result = values.copy()
+     for i in range(len(result) - 1):
+-        if result[i] &gt; result[i + 1]:
+-            result[i], result[i + 1] = result[i + 1], result[i]
++        for j in range(len(result) - 1 - i):
++            if result[j] &gt; result[j + 1]:
++                result[j], result[j + 1] = result[j + 1], result[j]
+     return result
+</pre></div></section>
+<section class="text-cell" id="transfer-heading"><h2>7. Меняем задачу одним конфигом</h2>
+<p><code>first_index</code> ищет первое вхождение числа, <code>run_lengths</code> кодирует серии символов. Выберите задачу в ячейке. Предскажите один случай, на котором реализация может ошибиться, и проверьте, придумал ли тестировщик этот случай сам. Узлы и рёбра остаются теми же.</p>
+</section>
+<section class="code-cell" id="transfer"><pre class="source"><code><span class="n">TASK_KEY</span> <span class="o">=</span> <span class="s2">"first_index"</span>  <span class="c1">#@param ["first_index", "run_lengths", "bubble_sort"]</span>
+<span class="n">other_task</span> <span class="o">=</span> <span class="n">TASKS</span><span class="p">[</span><span class="n">TASK_KEY</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">other_task</span><span class="o">.</span><span class="n">prompt</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">other</span><span class="p">,</span> <span class="n">other_history</span> <span class="o">=</span> <span class="n">run_task</span><span class="p">(</span><span class="n">other_task</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">other_history</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Последняя реализация:</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">other</span><span class="p">[</span><span class="s2">"code"</span><span class="p">])</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">first_index(values, target): Scan the list of integers from left to right. Return the zero-based index of the first value equal to target, or -1 if target is missing. For example, first_index([8, 3, 8], 3) returns 1. Leave values unchanged.
+
+tester · набор 1 принят
+  assert first_index([8, 3, 8], 3) == 1
+  assert first_index([8, 3, 8], 9) == -1
+  assert first_index([], 5) == -1
+  assert first_index([1, 1, 1, 1], 1) == 0
+coder  · сгенерирована версия 1
+runner · версия 1 · прошло 5/5
+Итог: все проверки цикла прошли.
+
+Последняя реализация:
+def first_index(values, target):
+    for i, value in enumerate(values):
+        if value == target:
+            return i
+    return -1
+</pre></div></section>
+<section class="text-cell" id="audit-heading"><h3>Проверяем результат на новых примерах</h3>
+<p>Эти примеры подготовлены отдельно. Они не участвуют в запросах модели и в выборе перехода на исправление. Если вход уже встретился в основном цикле, пропускаем его. Одинаковые ответы на конечном наборе примеров оставляют открытым вопрос, какой алгоритм использован. Для пузырька найдите во сгенерированном коде сравнение соседей и повторные проходы.</p>
+</section>
+<section class="code-cell" id="audit"><pre class="source"><code><span class="n">HOLDOUT</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"bubble_sort"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">"assert bubble_sort([-6, 4, -6, 9, 0]) == [-6, -6, 0, 4, 9]"</span><span class="p">,</span>
+        <span class="s2">"assert bubble_sort([17]) == [17]"</span><span class="p">,</span>
+        <span class="s2">"assert bubble_sort([14, -11, -5, -11]) == [-11, -11, -5, 14]"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="s2">"first_index"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">"assert first_index([13, -2, 8, -2], -2) == 1"</span><span class="p">,</span>
+        <span class="s2">"assert first_index([24, 21], 22) == -1"</span><span class="p">,</span>
+        <span class="s2">"assert first_index([-19], -19) == 0"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="s2">"run_lengths"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s1">'assert run_lengths("xx!xx") == [["x", 2], ["!", 1], ["x", 2]]'</span><span class="p">,</span>
+        <span class="s1">'assert run_lengths("00011") == [["0", 3], ["1", 2]]'</span><span class="p">,</span>
+        <span class="s1">'assert run_lengths("Q") == [["Q", 1]]'</span><span class="p">,</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">audit</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"task"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"report"</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> · нет проверенной версии"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="p">{</span><span class="nb">repr</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">args</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">]</span> <span class="o">+</span> <span class="n">parse_cases</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">task</span><span class="o">.</span><span class="n">examples</span><span class="p">))}</span>
+    <span class="n">fresh</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">parse_cases</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HOLDOUT</span><span class="p">[</span><span class="n">task</span><span class="o">.</span><span class="n">name</span><span class="p">]))</span> <span class="k">if</span> <span class="nb">repr</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">args</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">fresh</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> · все отложенные входы уже встречались"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">report</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">"code"</span><span class="p">],</span> <span class="n">fresh</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">task</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> · новые примеры: </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">passed</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  "</span> <span class="o">+</span> <span class="n">error</span><span class="p">)</span>
+
+<span class="n">audit</span><span class="p">(</span><span class="n">bubble</span><span class="p">)</span>
+<span class="n">audit</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">bubble_sort · новые примеры: 3/3
+first_index · новые примеры: 3/3
+</pre></div></section>
+<section class="text-cell" id="design-heading"><h2>8. Самостоятельная работа</h2>
+<p><strong>А. Спроектируйте переход.</strong> В следующей ячейке замените <code>return after_run(state)</code> своей реализацией. Верните <code>&quot;repair&quot;</code>, если проверка упала и остался бюджет, иначе <code>&quot;finish&quot;</code>. Три коротких теста проверяют ваше правило без запуска модели. Соберите с ним граф и прогоните черновик при <code>max_versions=1</code>. Предскажите, попадёт ли он в <code>coder</code>.</p>
+</section>
+<section class="code-cell" id="student-route"><pre class="source"><code><span class="k">def</span><span class="w"> </span><span class="nf">my_route</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">after_run</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>  <span class="c1"># Замените эту строку своими условиями.</span>
+
+<span class="n">green</span> <span class="o">=</span> <span class="n">Report</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">[])</span>
+<span class="n">red</span> <span class="o">=</span> <span class="n">Report</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">[</span><span class="s2">"wrong value"</span><span class="p">])</span>
+<span class="k">assert</span> <span class="n">my_route</span><span class="p">({</span><span class="s2">"report"</span><span class="p">:</span> <span class="n">green</span><span class="p">,</span> <span class="s2">"version"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"max_versions"</span><span class="p">:</span> <span class="mi">3</span><span class="p">})</span> <span class="o">==</span> <span class="s2">"finish"</span>
+<span class="k">assert</span> <span class="n">my_route</span><span class="p">({</span><span class="s2">"report"</span><span class="p">:</span> <span class="n">red</span><span class="p">,</span> <span class="s2">"version"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"max_versions"</span><span class="p">:</span> <span class="mi">3</span><span class="p">})</span> <span class="o">==</span> <span class="s2">"repair"</span>
+<span class="k">assert</span> <span class="n">my_route</span><span class="p">({</span><span class="s2">"report"</span><span class="p">:</span> <span class="n">red</span><span class="p">,</span> <span class="s2">"version"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"max_versions"</span><span class="p">:</span> <span class="mi">3</span><span class="p">})</span> <span class="o">==</span> <span class="s2">"finish"</span>
+<span class="n">student_app</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">route</span><span class="o">=</span><span class="n">my_route</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Все три перехода верны."</span><span class="p">)</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">Все три перехода верны.
+</pre></div></section>
+<section class="code-cell" id="one-version"><pre class="source"><code><span class="n">limited</span><span class="p">,</span> <span class="n">limited_history</span> <span class="o">=</span> <span class="n">run_task</span><span class="p">(</span>
+    <span class="n">TASKS</span><span class="p">[</span><span class="s2">"bubble_sort"</span><span class="p">],</span> <span class="n">starter</span><span class="o">=</span><span class="n">ONE_PASS</span><span class="p">,</span> <span class="n">max_versions</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">graph</span><span class="o">=</span><span class="n">student_app</span>
+<span class="p">)</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">tester · набор 1 принят
+  assert bubble_sort([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]) == [1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]
+  assert bubble_sort([1, 2, 3, 4, 5]) == [1, 2, 3, 4, 5]
+  assert bubble_sort([5, 5, 5, 5, 5]) == [5, 5, 5, 5, 5]
+  assert bubble_sort([]) == []
+runner · версия 1 · прошло 3/5
+  assert bubble_sort([3, 2, 1]) == [1, 2, 3]
+    returned [2, 1, 3], expected [1, 2, 3]
+Итог: осталась ошибка. Проверено версий: 1/1.
+</pre></div></section>
+<section class="text-cell" id="own-task"><p><strong>Б. Задайте свой контракт.</strong> Создайте <code>Task</code> для <code>last_index(values, target)</code>. Функция должна возвращать индекс <strong>последнего</strong> вхождения или <code>-1</code>, если числа нет. Придумайте обязательный пример, на котором <code>first_index</code> даёт другой ответ. Затем повторите запуск. В этой версии упражнения ожидаемые ответы агента можно проверить вручную или добавить свой <code>oracle</code>.</p>
+</section>
+<section class="code-cell" id="own"><pre class="source"><code><span class="c1"># Вместо None подставьте Task(signature=..., contract=..., examples=(...,)).</span>
+<span class="n">my_task</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">if</span> <span class="n">my_task</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">my_result</span><span class="p">,</span> <span class="n">my_history</span> <span class="o">=</span> <span class="n">run_task</span><span class="p">(</span><span class="n">my_task</span><span class="p">,</span> <span class="n">graph</span><span class="o">=</span><span class="n">student_app</span><span class="p">)</span>
+</code></pre></section>
+<section class="text-cell" id="critique"><p><strong>В. Проверьте тестировщика.</strong> Ниже его собственные тесты запускаются на однопроходном черновике. Обязательный пример из конфига здесь исключён. Найдите тест, который обнаружил дефект. Если все прошли, придумайте недостающий тест. Затем измените <code>TEST_INSTRUCTIONS</code> так, чтобы тестировщик искал входы, различающие один проход и полную сортировку. Повторите запуск и сравните наборы.</p>
+</section>
+<section class="code-cell" id="mutation"><pre class="source"><code><span class="k">if</span> <span class="n">fixed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tests"</span><span class="p">):</span>
+    <span class="n">probe</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">TASKS</span><span class="p">[</span><span class="s2">"bubble_sort"</span><span class="p">],</span> <span class="n">ONE_PASS</span><span class="p">,</span> <span class="n">fixed</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Дефект обнаружили </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">probe</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span><span class="si">}</span><span class="s2"> из </span><span class="si">{</span><span class="n">probe</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s2"> тестов агента."</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">probe</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+</code></pre><div class="output"><span class="output-label">Вывод</span><pre class="stream">Дефект обнаружили 1 из 4 тестов агента.
+assert bubble_sort([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]) == [1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]
+    returned [1, 3, 1, 4, 5, 2, 6, 5, 3, 5, 9], expected [1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]
+</pre></div></section>
+<section class="text-cell" id="closing"><p><strong>Вопрос в конце пары.</strong> Вы получили зелёный результат и версию 2. Покажите в истории конкретный вход, старый результат и исправление в коде. Какая независимая проверка повысила бы доверие к оставшемуся требованию?</p>
+<p><strong>Документация для продолжения</strong></p>
+<ul>
+<li>Граф, состояние и выбор следующего узла. <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph Graph API</a></li>
+<li>События отдельных узлов. <a href="https://docs.langchain.com/oss/python/langgraph/streaming">LangGraph Streaming</a></li>
+<li>Веса локальной модели. <a href="https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF">Qwen2.5-Coder-1.5B-Instruct-GGUF</a></li>
+<li>Запуск Python с ограничениями времени и памяти. <a href="https://pydantic.dev/docs/monty/quickstart/python/">Monty Python quickstart</a></li>
+</ul>
+</section></main></div></body></html>
